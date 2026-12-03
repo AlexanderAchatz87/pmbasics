@@ -1,0 +1,28 @@
+{
+  "name": "pmbasics",
+  "version": "0.1.0",
+  "private": true,
+  "description": "E-Learning zur Lehrveranstaltung Grundlagen des Projektmanagements",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check-content": "esbuild scripts/check-content.ts --bundle --platform=node --log-level=warning --outfile=node_modules/.cache/check-content.cjs && node node_modules/.cache/check-content.cjs",
+    "scorm": "tsc --noEmit && vite build --outDir dist-scorm --mode scorm && node scripts/scorm.mjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}
