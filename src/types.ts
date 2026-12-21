@@ -88,7 +88,11 @@ export interface Modul {
 export type SchrittId = 'fall' | 'lernen' | 'begriffe' | 'ueben' | 'rechnen' | 'entscheiden' | 'test';
 
 /** s = erledigte Schritte, t = bestes Testergebnis in %, b = gewusste Begriffe, w = gelöste Rechentrainer */
-export interface ModulStand { s: SchrittId[]; t?: number; b?: string[]; w?: WerkzeugId[] }
+/**
+ * Stand eines Moduls: s = erledigte Schritte, t = bestes Testergebnis in %, b = gewusste Begriffe,
+ * w = gelöste Rechentrainer, v = begonnene Testversuche, z = Beginn des letzten Versuchs (Minuten seit 1970).
+ */
+export interface ModulStand { s: SchrittId[]; t?: number; b?: string[]; w?: WerkzeugId[]; v?: number; z?: number }
 
 /** Gespeicherter Lernstand. Bewusst kompakt: im SCORM-Paket stehen nur 4096 Zeichen zur Verfügung. */
 export interface Stand {

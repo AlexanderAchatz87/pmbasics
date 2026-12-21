@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Abschnitt, Modul as ModulTyp, SchrittId, WerkzeugId } from '../types';
-import { useFortschritt, BESTEHEN } from '../lib/fortschritt';
+import { useFortschritt, BESTEHEN, VERSUCHE_FREI, WARTEZEIT_H, testFreigabe } from '../lib/fortschritt';
 import { Text, inline } from '../lib/format';
 import { auswahl } from '../lib/zufall';
 import { Grafik } from './grafiken/Grafiken';
@@ -119,7 +119,7 @@ export function Modul({ m, zurueck }: { m: ModulTyp; zurueck: () => void }) {
             </>
           )}
 
-          {schritt === 'test' && <Test m={m} zurueck={zurueck} />}
+          {schritt === 'test' && <Test m={m} zurueck={zurueck} gehe={gehe} />}
         </div>
       </div>
     </div>
@@ -187,14 +187,18 @@ function Rechnen({ m, weiter }: { m: ModulTyp; weiter: () => void }) {
   );
 }
 
-function Test({ m, zurueck }: { m: ModulTyp; zurueck: () => void }) {
+function Test({ m, zurueck, gehe }: { m: ModulTyp; zurueck: () => void; gehe: (s: SchrittId) => void }) {
   const f = useFortschritt();
   const [lauf, setLauf] = useState(0);
   const [aufgaben, setAufgaben] = useState<ReturnType<ModulTyp['test']> | null>(null);
-  const bester = f.stand.m[m.nummer]?.t;
-  const starten = () => { setAufgaben(m.test()); setLauf(lauf + 1); };
+  const ms = f.stand.m[m.nummer];
+  const bester = ms?.t;
+  const offen = schritteFuer(m).filter((s) => s.id !== 'test' && !ms?.s.includes(s.id));
+  const { frei, ab } = testFreigabe(ms);
+  const starten = () => { f.testBegonnen(m.nummer); setAufgaben(m.test()); setLauf(lauf + 1); };
 
   if (!aufgaben) {
+    const datum = ab && new Date(ab * 60000).toLocaleString('de-AT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
     return (
       <>
         <p className="ueberzeile">Modultest</p>
@@ -202,13 +206,32 @@ function Test({ m, zurueck }: { m: ModulTyp; zurueck: () => void }) {
         <div className="fall-karte">
           <p>Der Test stellt <strong>15 Aufgaben</strong> zusammen – Wissensfragen und neu erzeugte Rechenaufgaben, wie in der Klausur.</p>
           <ul>
-            <li>Bestanden ab <strong>{BESTEHEN} %</strong>. Jede Aufgabe zählt nur einmal, es gibt keine Wiederholung.</li>
-            <li>Sie dürfen den Test beliebig oft wiederholen; gewertet wird Ihr bestes Ergebnis.</li>
-            <li>Taschenrechner und Notizzettel sind erlaubt.</li>
+            <li>Bestanden ab <strong>{BESTEHEN} %</strong>. Gewertet wird Ihr bestes Ergebnis.</li>
+            <li>Während des Tests gibt es keine Rückmeldung; am Ende sehen Sie nur Ihr Ergebnis, nicht die Lösungen.</li>
+            <li>
+              Ein Versuch zählt, sobald Sie den Test starten – auch wenn Sie ihn abbrechen.
+              {' '}{VERSUCHE_FREI} Versuche sind frei{WARTEZEIT_H > 0 ? <>, danach ist ein neuer Versuch jeweils erst {WARTEZEIT_H} Stunden nach dem letzten möglich</> : null}.
+            </li>
+            <li>Taschenrechner und Notizzettel sind erlaubt. Bearbeiten Sie den Test selbstständig.</li>
           </ul>
-          {bester !== undefined && <p>Ihr bisher bestes Ergebnis: <strong className={bester >= BESTEHEN ? 'gut' : ''}>{bester} %</strong></p>}
+          <p>
+            Begonnene Versuche: <strong>{ms?.v ?? 0}</strong>
+            {frei > 0 && <> · noch frei: <strong>{frei}</strong></>}
+            {bester !== undefined && <> · bestes Ergebnis: <strong className={bester >= BESTEHEN ? 'gut' : ''}>{bester} %</strong></>}
+          </p>
         </div>
-        <div className="knopf-reihe"><button className="knopf primaer" onClick={starten}>Test starten</button></div>
+        {offen.length > 0 ? (
+          <div className="kasten merke">
+            <strong>Der Test wird freigeschaltet, sobald Sie alle Schritte des Moduls bearbeitet haben.</strong> Noch offen:
+            <div className="knopf-reihe links">
+              {offen.map((s) => <button key={s.id} className="knopf" onClick={() => gehe(s.id)}>{s.titel}</button>)}
+            </div>
+          </div>
+        ) : ab ? (
+          <div className="kasten merke"><strong>Nächster Versuch ab {datum} Uhr.</strong> Nutzen Sie die Zeit, um die Inhalte und Übungen zu wiederholen.</div>
+        ) : (
+          <div className="knopf-reihe"><button className="knopf primaer" onClick={starten}>Test starten{frei === 1 ? ' (letzter freier Versuch)' : ''}</button></div>
+        )}
       </>
     );
   }
@@ -219,7 +242,7 @@ function Test({ m, zurueck }: { m: ModulTyp; zurueck: () => void }) {
       <Ablauf
         key={lauf} aufgaben={aufgaben} modus="test"
         onFertig={(r, g) => f.testErgebnis(m.nummer, Math.round((r / g) * 100))}
-        onNeustart={starten}
+        onNeustart={() => setAufgaben(null)}
         weiter={{ text: 'Zur Kursübersicht', onClick: zurueck }}
       />
     </>

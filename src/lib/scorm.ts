@@ -30,6 +30,14 @@ function apiSuchen(): Scorm12 | null {
 let api: Scorm12 | null = null;
 let aktiv = false;
 let interaktion = 0;
+let beginn = 0;
+
+/** Dauer seit Beginn der Sitzung im SCORM-1.2-Format HHHH:MM:SS.SS. */
+function sitzungsdauer() {
+  const sek = Math.max(0, Math.round((Date.now() - beginn) / 1000));
+  const zwei = (n: number) => String(n).padStart(2, '0');
+  return `${zwei(Math.min(9999, Math.floor(sek / 3600)))}:${zwei(Math.floor(sek / 60) % 60)}:${zwei(sek % 60)}.00`;
+}
 
 export function scormStarten(): boolean {
   if (aktiv) return true; // React StrictMode ruft Initialisierungen doppelt auf
@@ -37,6 +45,7 @@ export function scormStarten(): boolean {
   if (!api) return false;
   aktiv = api.LMSInitialize('') === 'true';
   if (aktiv) {
+    beginn = Date.now();
     interaktion = Number(api.LMSGetValue('cmi.interactions._count')) || 0;
     if (api.LMSGetValue('cmi.core.lesson_status') === 'not attempted') api.LMSSetValue('cmi.core.lesson_status', 'incomplete');
     api.LMSCommit('');
@@ -51,6 +60,7 @@ export const scormLesen = (k: string) => (aktiv ? api!.LMSGetValue(k) : '');
 export function scormSchreiben(werte: Record<string, string>) {
   if (!aktiv) return;
   for (const [k, v] of Object.entries(werte)) api!.LMSSetValue(k, v);
+  api!.LMSSetValue('cmi.core.session_time', sitzungsdauer());
   api!.LMSCommit('');
 }
 
@@ -67,6 +77,7 @@ export function interaktionMelden(id: string, antwort: string, richtig: boolean)
 
 export function scormBeenden() {
   if (!aktiv) return;
+  api!.LMSSetValue('cmi.core.session_time', sitzungsdauer());
   api!.LMSCommit('');
   api!.LMSFinish('');
   aktiv = false;

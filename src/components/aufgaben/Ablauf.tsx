@@ -17,7 +17,8 @@ interface Props {
 
 /**
  * Spielt eine Aufgabenfolge ab. Im Training kommen falsch beantwortete Aufgaben am Ende noch einmal;
- * im Test zählt jede Aufgabe genau einmal und das Ergebnis wird (im LMS) je Aufgabe gemeldet.
+ * im Test zählt jede Aufgabe genau einmal, das Ergebnis wird (im LMS) je Aufgabe gemeldet, und es gibt
+ * weder Rückmeldung noch Lösungen – auch nicht am Ende, damit die Testaufgaben nicht weitergegeben werden können.
  */
 export function Ablauf({ aufgaben, modus, onFertig, onNeustart, weiter }: Props) {
   const { punkte } = useFortschritt();
@@ -30,9 +31,15 @@ export function Ablauf({ aufgaben, modus, onFertig, onNeustart, weiter }: Props)
   const aktuell = queue[pos];
 
   const beantworten = (x: Antwort) => {
+    if (modus === 'test') {
+      interaktionMelden(aktuell.a.id, x.text, x.ok);
+      const r = richtig + (x.ok ? 1 : 0);
+      setRichtig(r);
+      if (pos + 1 >= queue.length) { setFertig(true); onFertig(r, aufgaben.length); } else setPos(pos + 1);
+      return;
+    }
     antwortZeit.current = performance.now();
     setAntwort(x);
-    if (modus === 'test') interaktionMelden(aktuell.a.id, x.text, x.ok);
     if (x.ok) {
       if (!aktuell.wiederholung) setRichtig((r) => r + 1);
       punkte(1);
@@ -64,13 +71,14 @@ export function Ablauf({ aufgaben, modus, onFertig, onNeustart, weiter }: Props)
     return (
       <div className="ergebnis">
         <div className="ergebnis-zahl">{prozent} %</div>
-        <p>{richtig} von {aufgaben.length} Aufgaben beim ersten Versuch richtig.</p>
+        <p>{richtig} von {aufgaben.length} Aufgaben {modus === 'test' ? 'richtig' : 'beim ersten Versuch richtig'}.</p>
         {modus === 'test' && (bestanden
           ? <p className="gut">Bestanden! Das Modul ist abgeschlossen.</p>
-          : <p className="schlecht">Für das Bestehen sind {BESTEHEN} % nötig. Ein neuer Versuch stellt neue Aufgaben zusammen.</p>)}
+          : <p className="schlecht">Für das Bestehen sind {BESTEHEN} % nötig. Wiederholen Sie die Inhalte und Übungen, bevor Sie einen neuen Versuch starten – er stellt neue Aufgaben zusammen.</p>)}
+        {modus === 'test' && <p className="hinweis-text">Die Lösungen der Testaufgaben werden nicht angezeigt. In den Übungen und Rechentrainern können Sie jederzeit mit Rückmeldung üben.</p>}
         <div className="knopf-reihe">
           <button className={'knopf' + (modus === 'test' && !bestanden ? ' primaer' : '')} onClick={onNeustart}>
-            {modus === 'test' ? 'Neuer Versuch' : 'Noch einmal üben'}
+            {modus === 'test' ? 'Zur Testübersicht' : 'Noch einmal üben'}
           </button>
           {weiter && (modus === 'training' || bestanden) && <button className="knopf primaer" onClick={weiter.onClick}>{weiter.text}</button>}
         </div>
@@ -85,7 +93,7 @@ export function Ablauf({ aufgaben, modus, onFertig, onNeustart, weiter }: Props)
         <span>Aufgabe {pos + 1} von {queue.length}</span>
         {aktuell.wiederholung && <span className="marke">Wiederholung</span>}
       </div>
-      <AufgabeAnzeige key={aktuell.key} a={aktuell.a} beantwortet={antwort} onAntwort={beantworten} />
+      <AufgabeAnzeige key={aktuell.key} a={aktuell.a} beantwortet={antwort} onAntwort={beantworten} test={modus === 'test'} />
       {antwort && (
         <div className={'rueckmeldung ' + (antwort.ok ? 'gut' : 'schlecht')} role="status">
           <div>

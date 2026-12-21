@@ -1,10 +1,26 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { SchrittId, Stand, WerkzeugId } from '../types';
+import type { ModulStand, SchrittId, Stand, WerkzeugId } from '../types';
 import { scormLesen, scormSchreiben, scormStarten } from './scorm';
 import { MODULE, verfuegbar } from '../content/kurs';
 
 const SCHLUESSEL = 'pmbasics-stand';
 export const BESTEHEN = 80;
+
+/** Testversuche je Modul ohne Wartezeit; danach liegt zwischen zwei Versuchen die Wartezeit. */
+export const VERSUCHE_FREI = 3;
+/** Wartezeit in Stunden zwischen zwei Versuchen, sobald die freien Versuche verbraucht sind (0 = keine). */
+export const WARTEZEIT_H = 24;
+
+const minuten = () => Math.floor(Date.now() / 60000);
+
+/** Ob der Modultest jetzt begonnen werden darf; sonst ab wann (Minuten seit 1970). Hängt von der Uhr des Geräts ab. */
+export function testFreigabe(ms: ModulStand | undefined): { frei: number; ab: number | null } {
+  const v = ms?.v ?? 0;
+  const frei = Math.max(0, VERSUCHE_FREI - v);
+  if (frei > 0 || !ms?.z) return { frei, ab: null };
+  const ab = ms.z + WARTEZEIT_H * 60;
+  return { frei, ab: ab > minuten() ? ab : null };
+}
 
 const leer = (): Stand => ({ v: 1, p: 0, m: {}, e: {} });
 
@@ -42,6 +58,7 @@ interface Kontext {
   imLms: boolean;
   punkte: (n: number) => void;
   schrittFertig: (modul: number, s: SchrittId) => void;
+  testBegonnen: (modul: number) => void;
   testErgebnis: (modul: number, prozent: number) => void;
   begriffeGewusst: (modul: number, ids: string[]) => void;
   werkzeugGeloest: (modul: number, w: WerkzeugId, alle: WerkzeugId[]) => void;
@@ -73,6 +90,10 @@ export function FortschrittProvider({ children }: { children: ReactNode }) {
       const m = modul(s, n);
       if (m.s.includes(schritt)) return s;
       return { ...s, p: s.p + 10, m: { ...s.m, [n]: { ...m, s: [...m.s, schritt] } } };
+    }),
+    testBegonnen: (n) => aendern((s) => {
+      const m = modul(s, n);
+      return { ...s, m: { ...s.m, [n]: { ...m, v: (m.v ?? 0) + 1, z: minuten() } } };
     }),
     testErgebnis: (n, prozent) => aendern((s) => {
       const m = modul(s, n);

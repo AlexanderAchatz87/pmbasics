@@ -56,7 +56,23 @@ npm run dev
 **Moodle:** `npm run scorm` ausführen und die ZIP-Datei in Moodle als Aktivität *SCORM-Paket* hochladen.
 Empfohlene Einstellungen: Bewertungsmethode „Höchste Bewertung“, Anzeige „Aktuelles Fenster“ oder „Neues Fenster“.
 Gemeldet werden: `cmi.core.score.raw` (Durchschnitt der besten Modultests), `cmi.core.lesson_status`
-(`passed`, sobald alle sieben Modultests bestanden sind) und jede Testaufgabe als `cmi.interactions`.
+(`passed`, sobald alle sieben Modultests bestanden sind), jede Testaufgabe als `cmi.interactions`
+und die Bearbeitungszeit je Sitzung als `cmi.core.session_time` (Moodle summiert sie zur Gesamtzeit).
+
+### Regeln für die Modultests
+
+- **Freischaltung:** Der Test eines Moduls lässt sich erst starten, wenn alle anderen Schritte des Moduls
+  erledigt sind (Ausgangslage, Lernen, Begriffe, Üben, ggf. Rechentrainer, Entscheiden).
+- **Keine Rückmeldung im Test:** Während des Tests wird nicht angezeigt, ob eine Antwort stimmt; am Ende nur
+  das Ergebnis in Prozent, keine Lösungen. Einfachauswahl wird erst mit „Antwort speichern“ abgegeben,
+  Zuordnungen werden im Test per Auswahlliste gelöst. Übungen und Rechentrainer behalten die Rückmeldung.
+- **Versuche:** Ein Versuch zählt beim Start. `VERSUCHE_FREI` (3) Versuche je Modul sind frei, danach ist
+  ein neuer Versuch erst `WARTEZEIT_H` (24) Stunden nach dem letzten möglich. Beide Werte stehen in
+  `src/lib/fortschritt.tsx`; `WARTEZEIT_H = 0` hebt die Wartezeit auf. Gewertet wird das beste Ergebnis.
+- **Grenzen:** Die Wartezeit richtet sich nach der Uhr des Geräts, und der Lernstand liegt in
+  `cmi.suspend_data`. Wer sich mit Browser-Entwicklerwerkzeugen auskennt, kann das umgehen. Die Regeln
+  erschweren also das bloße Durchprobieren, ersetzen aber keine Aufsicht. Für eine verlässliche Note
+  empfiehlt sich zusätzlich ein kurzer beaufsichtigter Teil (z. B. Moodle-Test oder Klausurfrage).
 
 ## Inhalte bearbeiten
 

@@ -8,7 +8,10 @@ import { textPruefen, zahlPruefen } from '../../lib/pruefen';
 import { zahl } from '../../lib/zahlen';
 
 export interface Antwort { ok: boolean; text: string; hinweis?: string; loesung?: string }
-interface P<T> { a: T; beantwortet: Antwort | null; onAntwort: (x: Antwort) => void }
+/** test: Prüfungsmodus – keine Rückmeldung, ob eine Antwort stimmt, bis der Test vorbei ist. */
+interface P<T> { a: T; beantwortet: Antwort | null; onAntwort: (x: Antwort) => void; test?: boolean }
+
+const knopfText = (test?: boolean) => (test ? 'Antwort speichern' : 'Prüfen');
 
 /** Optionen mischen (außer bei fester Reihenfolge) und Lösung mitführen. */
 export function vorbereiten(a: Aufgabe): Aufgabe {
@@ -53,16 +56,19 @@ export function AufgabeAnzeige(p: P<Aufgabe>) {
   );
 }
 
-function MC({ a, beantwortet, onAntwort }: P<AufgabeMC>) {
+function MC({ a, beantwortet, onAntwort, test }: P<AufgabeMC>) {
   const [wahl, setWahl] = useState<number | null>(null);
+  const abgeben = (i: number) => onAntwort({ ok: i === a.loesung, text: a.optionen[i], loesung: a.optionen[a.loesung] });
   const waehlen = (i: number) => {
     if (beantwortet) return;
     setWahl(i);
-    onAntwort({ ok: i === a.loesung, text: a.optionen[i], loesung: a.optionen[a.loesung] });
+    // Im Test wird erst mit „Antwort speichern“ abgegeben, damit ein Fehlklick nicht sofort zählt.
+    if (!test) abgeben(i);
   };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      if (test && e.key === 'Enter' && wahl !== null && !beantwortet) { e.preventDefault(); abgeben(wahl); return; }
       const n = Number(e.key);
       if (n >= 1 && n <= a.optionen.length) waehlen(n - 1);
     };
@@ -70,22 +76,26 @@ function MC({ a, beantwortet, onAntwort }: P<AufgabeMC>) {
     return () => window.removeEventListener('keydown', k);
   });
   return (
+    <>
     <div className="optionen">
       {a.optionen.map((o, i) => {
         let k = 'option';
-        if (beantwortet && i === a.loesung) k += ' richtig';
+        if (test && i === wahl) k += ' aktiv';
+        else if (beantwortet && i === a.loesung) k += ' richtig';
         else if (beantwortet && i === wahl) k += ' falsch';
         return (
-          <button key={i} className={k} disabled={!!beantwortet} onClick={() => waehlen(i)}>
+          <button key={i} className={k} disabled={!!beantwortet} onClick={() => waehlen(i)} aria-pressed={test ? i === wahl : undefined}>
             <span className="taste">{i + 1}</span><span>{o}</span>
           </button>
         );
       })}
     </div>
+    {test && !beantwortet && <div className="knopf-reihe"><button className="knopf primaer" disabled={wahl === null} onClick={() => abgeben(wahl!)}>Antwort speichern</button></div>}
+    </>
   );
 }
 
-function Mehrfach({ a, beantwortet, onAntwort }: P<AufgabeMehrfach>) {
+function Mehrfach({ a, beantwortet, onAntwort, test }: P<AufgabeMehrfach>) {
   const [wahl, setWahl] = useState<Set<number>>(new Set());
   const umschalten = (i: number) => {
     if (beantwortet) return;
@@ -111,13 +121,13 @@ function Mehrfach({ a, beantwortet, onAntwort }: P<AufgabeMehrfach>) {
           );
         })}
       </div>
-      {!beantwortet && <div className="knopf-reihe"><button className="knopf primaer" disabled={!wahl.size} onClick={pruefen}>Prüfen</button></div>}
+      {!beantwortet && <div className="knopf-reihe"><button className="knopf primaer" disabled={!wahl.size} onClick={pruefen}>{knopfText(test)}</button></div>}
     </>
   );
 }
 
-function EingabeZeile({ platzhalter, einheit, beantwortet, klasse, onPruefen }: {
-  platzhalter?: string; einheit?: string; beantwortet: Antwort | null; klasse: string; onPruefen: (w: string) => void;
+function EingabeZeile({ platzhalter, einheit, beantwortet, klasse, onPruefen, test }: {
+  platzhalter?: string; einheit?: string; beantwortet: Antwort | null; klasse: string; onPruefen: (w: string) => void; test?: boolean;
 }) {
   const [wert, setWert] = useState('');
   return (
@@ -127,15 +137,15 @@ function EingabeZeile({ platzhalter, einheit, beantwortet, klasse, onPruefen }: 
         placeholder={platzhalter ?? 'Ihre Antwort'} onChange={(e) => setWert(e.target.value)} autoComplete="off" spellCheck={false}
       />
       {einheit && <span className="einheit">{einheit}</span>}
-      {!beantwortet && <button className="knopf primaer" disabled={!wert.trim()}>Prüfen</button>}
+      {!beantwortet && <button className="knopf primaer" disabled={!wert.trim()}>{knopfText(test)}</button>}
     </form>
   );
 }
 
-function TextEingabe({ a, beantwortet, onAntwort }: P<AufgabeText>) {
+function TextEingabe({ a, beantwortet, onAntwort, test }: P<AufgabeText>) {
   return (
     <EingabeZeile
-      platzhalter={a.platzhalter} beantwortet={beantwortet}
+      platzhalter={a.platzhalter} beantwortet={beantwortet} test={test}
       klasse={beantwortet ? (beantwortet.ok ? 'richtig' : 'falsch') : ''}
       onPruefen={(w) => {
         const r = textPruefen(w, a.loesungen);
@@ -145,18 +155,50 @@ function TextEingabe({ a, beantwortet, onAntwort }: P<AufgabeText>) {
   );
 }
 
-function ZahlEingabe({ a, beantwortet, onAntwort }: P<AufgabeZahl>) {
+function ZahlEingabe({ a, beantwortet, onAntwort, test }: P<AufgabeZahl>) {
   const stellen = Number.isInteger(a.loesung) ? 0 : String(a.loesung).split('.')[1].length;
   return (
     <EingabeZeile
-      platzhalter={a.platzhalter ?? 'Zahl eingeben'} einheit={a.einheit ?? ''} beantwortet={beantwortet}
+      platzhalter={a.platzhalter ?? 'Zahl eingeben'} einheit={a.einheit ?? ''} beantwortet={beantwortet} test={test}
       klasse={beantwortet ? (beantwortet.ok ? 'richtig' : 'falsch') : ''}
       onPruefen={(w) => onAntwort({ ok: zahlPruefen(w, a.loesung, a.toleranz), text: w, loesung: `${zahl(a.loesung, stellen)}${a.einheit ? ' ' + a.einheit : ''}` })}
     />
   );
 }
 
-function Zuordnen({ a, beantwortet, onAntwort }: P<AufgabeZuordnen>) {
+function Zuordnen(p: P<AufgabeZuordnen>) {
+  return p.test ? <ZuordnenTest {...p} /> : <ZuordnenUeben {...p} />;
+}
+
+/** Im Test: jeder linken Seite per Auswahlliste eine rechte zuordnen, ohne Rückmeldung je Paar. */
+function ZuordnenTest({ a, beantwortet, onAntwort }: P<AufgabeZuordnen>) {
+  const rechts = useMemo(() => mischen(a.paare.map((_, i) => i)), [a]);
+  const [wahl, setWahl] = useState<Record<number, number>>({});
+  const alle = a.paare.every((_, i) => wahl[i] !== undefined);
+  const abgeben = () => {
+    const falsch = a.paare.filter((_, i) => wahl[i] !== i).length;
+    onAntwort({ ok: falsch === 0, text: a.paare.map(([l], i) => `${l}→${a.paare[wahl[i]][1]}`).join('; ') });
+  };
+  return (
+    <>
+      <div className="kategorien">
+        {a.paare.map(([l], i) => (
+          <div key={i} className="kat-zeile">
+            <span className="kat-element">{l}</span>
+            <select className="eingabe zuordnen-wahl" value={wahl[i] ?? ''} disabled={!!beantwortet} aria-label={`Zuordnung für ${l}`}
+              onChange={(e) => setWahl({ ...wahl, [i]: Number(e.target.value) })}>
+              <option value="" disabled>bitte wählen …</option>
+              {rechts.map((j) => <option key={j} value={j}>{a.paare[j][1]}</option>)}
+            </select>
+          </div>
+        ))}
+      </div>
+      {!beantwortet && <div className="knopf-reihe"><span className="hinweis-text">{Object.keys(wahl).length} / {a.paare.length} zugeordnet</span><button className="knopf primaer" disabled={!alle} onClick={abgeben}>Antwort speichern</button></div>}
+    </>
+  );
+}
+
+function ZuordnenUeben({ a, beantwortet, onAntwort }: P<AufgabeZuordnen>) {
   const rechts = useMemo(() => mischen(a.paare.map((_, i) => i)), [a]);
   const [links, setLinks] = useState<number | null>(null);
   const [fertig, setFertig] = useState<Set<number>>(new Set());
@@ -193,7 +235,7 @@ function Zuordnen({ a, beantwortet, onAntwort }: P<AufgabeZuordnen>) {
   );
 }
 
-function Kategorien({ a, beantwortet, onAntwort }: P<AufgabeKategorien>) {
+function Kategorien({ a, beantwortet, onAntwort, test }: P<AufgabeKategorien>) {
   const elemente = useMemo(() => mischen(a.elemente), [a]);
   const [wahl, setWahl] = useState<Record<number, number>>({});
   const alle = elemente.every((_, i) => wahl[i] !== undefined);
@@ -218,12 +260,12 @@ function Kategorien({ a, beantwortet, onAntwort }: P<AufgabeKategorien>) {
           </div>
         ))}
       </div>
-      {!beantwortet && <div className="knopf-reihe"><span className="hinweis-text">{Object.keys(wahl).length} / {elemente.length} eingeordnet</span><button className="knopf primaer" disabled={!alle} onClick={pruefen}>Prüfen</button></div>}
+      {!beantwortet && <div className="knopf-reihe"><span className="hinweis-text">{Object.keys(wahl).length} / {elemente.length} eingeordnet</span><button className="knopf primaer" disabled={!alle} onClick={pruefen}>{knopfText(test)}</button></div>}
     </>
   );
 }
 
-function Reihenfolge({ a, beantwortet, onAntwort }: P<AufgabeReihenfolge>) {
+function Reihenfolge({ a, beantwortet, onAntwort, test }: P<AufgabeReihenfolge>) {
   const [ord, setOrd] = useState<number[]>(() => {
     let r: number[];
     do r = mischen(a.elemente.map((_, i) => i)); while (r.every((x, i) => x === i));
@@ -254,7 +296,7 @@ function Reihenfolge({ a, beantwortet, onAntwort }: P<AufgabeReihenfolge>) {
           </li>
         ))}
       </ol>
-      {!beantwortet && <div className="knopf-reihe"><button className="knopf primaer" onClick={pruefen}>Prüfen</button></div>}
+      {!beantwortet && <div className="knopf-reihe"><button className="knopf primaer" onClick={pruefen}>{knopfText(test)}</button></div>}
     </>
   );
 }
