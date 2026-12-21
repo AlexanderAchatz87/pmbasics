@@ -1,6 +1,7 @@
 import type { GrafikId } from '../../types';
 import { BEISPIEL, berechnen, kritisch } from '../../lib/netzplan';
 import { KnotenSchema, NetzplanSvg } from './NetzplanSvg';
+import { WeitereGrafik } from './Weitere';
 
 export function Grafik({ id }: { id: GrafikId }) {
   switch (id) {
@@ -16,6 +17,7 @@ export function Grafik({ id }: { id: GrafikId }) {
     case 'regelkreis': return <Regelkreis />;
     case 'ampel': return <Ampel />;
     case 'eva': return <Eva />;
+    default: return <WeitereGrafik id={id} />;
   }
 }
 

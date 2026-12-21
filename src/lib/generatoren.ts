@@ -1,5 +1,5 @@
 // Zufällig erzeugte Rechenaufgaben – für Rechentrainer und Abschlusstests.
-import type { Aufgabe, Tabelle } from '../types';
+import type { Aufgabe, Risiko, Tabelle } from '../types';
 import { ganzzahl, eines, mischen } from './zufall';
 import { euro, runden, zahl } from './zahlen';
 import { berechnen, kritisch, projektdauer, vorgangMitPuffer, zufallsNetzplan, type Netzplan } from './netzplan';
@@ -117,4 +117,68 @@ export function netzplanAufgaben(plan = zufallsNetzplan(ganzzahl(5, 6))): Aufgab
     { id: id('np-gp'), typ: 'zahl', frage: `Wie groß ist der Gesamtpuffer von Vorgang ${v.id} (${v.name})?`, angabe, tabelle, loesung: z[v.id].gp, einheit: 'Wochen', erklaerung: `GP = SAZ − FAZ = ${z[v.id].saz} − ${z[v.id].faz} = ${z[v.id].gp}` },
     { id: id('np-krit'), typ: 'mc', frage: 'Welche Vorgänge liegen auf dem kritischen Pfad?', angabe, tabelle, optionen, loesung: optionen.indexOf(richtig), fest: true, erklaerung: `Kritisch sind alle Vorgänge mit Gesamtpuffer 0: ${richtig} (${dauer} Wochen).` },
   ];
+}
+
+// ---------- Risikobewertung (Modul 6) ----------
+
+const RISIKO_POOL = [
+  'Rohstofflieferung verzögert sich', 'Handelskette lehnt Listung ab', 'Kreativagentur fällt aus', 'Schlechtwetter beim Launch-Event',
+  'Rohstoffpreise steigen', 'Abfüllanlage fällt aus', 'Konkurrent startet ähnliches Produkt', 'Etikett nicht rechtskonform',
+  'Influencer sagt kurzfristig ab', 'Geschmackstest fällt negativ aus', 'Projektleitung erkrankt', 'Druckerei liefert Verpackung zu spät',
+];
+
+/** Vier Risiken mit W und A (je 1–3); das Risiko mit dem höchsten Score ist eindeutig. */
+export function zufallsRisiken(n = 4): Risiko[] {
+  const namen = mischen(RISIKO_POOL).slice(0, n);
+  const r = namen.map((name, i) => ({ id: `R${i + 1}`, name, w: ganzzahl(1, 3), a: ganzzahl(1, 3) }));
+  const scores = r.map((x) => x.w * x.a).sort((a, b) => b - a);
+  return scores[0] === scores[1] ? zufallsRisiken(n) : r;
+}
+
+export const risikoTabelle = (r: Risiko[]): Tabelle => ({
+  kopf: ['ID', 'Risiko', 'W (1–3)', 'A (1–3)'],
+  zeilen: r.map((x) => [x.id, x.name, String(x.w), String(x.a)]),
+});
+
+export function risikoAufgabe(r = zufallsRisiken()): Aufgabe {
+  const angabe = 'Auszug aus dem Risikoregister. W = Eintrittswahrscheinlichkeit, A = Auswirkung, Score = W × A.';
+  const tabelle = risikoTabelle(r);
+  if (Math.random() < 0.5) {
+    const x = eines(r);
+    return { id: 'm6-gen-score', typ: 'zahl', frage: `Wie hoch ist der Risiko-Score von ${x.id} (${x.name})?`, angabe, tabelle, loesung: x.w * x.a, erklaerung: `Score = W × A = ${x.w} × ${x.a} = ${x.w * x.a}` };
+  }
+  const top = [...r].sort((a, b) => b.w * b.a - a.w * a.a)[0];
+  const optionen = r.map((x) => `${x.id} ${x.name}`);
+  return { id: 'm6-gen-prio', typ: 'mc', frage: 'Welches Risiko behandeln Sie zuerst?', angabe, tabelle, optionen, loesung: r.indexOf(top), fest: true, erklaerung: `Den höchsten Score hat ${top.id}: ${top.w} × ${top.a} = ${top.w * top.a}. ` + r.map((x) => `${x.id} = ${x.w * x.a}`).join(', ') + '.' };
+}
+
+// ---------- Velocity und Prognose (Modul 7) ----------
+
+export interface Velo { sprints: number[]; schnitt: number; backlog: number; anzahl: number; laenge: number; wochen: number }
+
+export function veloWerte(sprints: number[], backlog: number, laenge: number): Velo {
+  const schnitt = sprints.reduce((a, b) => a + b, 0) / sprints.length;
+  const anzahl = Math.ceil(backlog / schnitt - 1e-9);
+  return { sprints, schnitt, backlog, anzahl, laenge, wochen: anzahl * laenge };
+}
+
+/** Drei Sprints mit ganzzahligem Durchschnitt; das Backlog ist meist kein Vielfaches davon. */
+export function zufallsVelo(): Velo {
+  const schnitt = ganzzahl(15, 35);
+  const d1 = ganzzahl(-5, 5), d2 = ganzzahl(-5, 5);
+  const sprints = [schnitt + d1, schnitt + d2, schnitt - d1 - d2];
+  if (sprints.some((s) => s < 8)) return zufallsVelo();
+  const backlog = ganzzahl(3, 8) * schnitt - ganzzahl(0, schnitt - 1);
+  return veloWerte(sprints, backlog, eines([1, 2, 2, 3]));
+}
+
+export function velocityAufgabe(x = zufallsVelo()): Aufgabe {
+  const art = eines(['schnitt', 'sprints', 'wochen'] as const);
+  const angabe = `Erledigte Story Points der letzten drei Sprints: **${x.sprints.join(', ')}**. Im Product Backlog stehen noch **${x.backlog}** Story Points.` + (art === 'wochen' ? ` Ein Sprint dauert **${x.laenge} ${x.laenge === 1 ? 'Woche' : 'Wochen'}**.` : '');
+  const rechnung = `Velocity = (${x.sprints.join(' + ')}) / 3 = ${x.schnitt}`;
+  switch (art) {
+    case 'schnitt': return { id: 'm7-gen-velocity', typ: 'zahl', frage: 'Wie hoch ist die durchschnittliche Velocity des Teams?', angabe, loesung: x.schnitt, einheit: 'Story Points', erklaerung: rechnung };
+    case 'sprints': return { id: 'm7-gen-sprints', typ: 'zahl', frage: 'Wie viele Sprints braucht das Team voraussichtlich noch? (auf ganze Sprints aufrunden)', angabe, loesung: x.anzahl, einheit: 'Sprints', erklaerung: `${rechnung}. ${x.backlog} / ${x.schnitt} = ${zahl(x.backlog / x.schnitt, 2)} → aufgerundet ${x.anzahl} Sprints.` };
+    default: return { id: 'm7-gen-wochen', typ: 'zahl', frage: 'Wie viele Wochen dauert es voraussichtlich, bis das Backlog abgearbeitet ist? (ganze Sprints)', angabe, loesung: x.wochen, einheit: 'Wochen', erklaerung: `${rechnung}. ${x.backlog} / ${x.schnitt} → ${x.anzahl} Sprints × ${x.laenge} = ${x.wochen} Wochen.` };
+  }
 }

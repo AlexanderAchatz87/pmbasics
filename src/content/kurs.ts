@@ -1,5 +1,11 @@
 import type { Modul } from '../types';
+import { modul01 } from './modul01';
+import { modul02 } from './modul02';
 import { modul03 } from './modul03';
+import { modul04 } from './modul04';
+import { modul05 } from './modul05';
+import { modul06 } from './modul06';
+import { modul07 } from './modul07';
 
 export interface ModulInfo { nummer: number; titel: string; kurz: string; etappe: 'Klassisch' | 'Absichern' | 'Agil'; themen: string }
 
@@ -14,7 +20,7 @@ export const MODULE: ModulInfo[] = [
   { nummer: 7, titel: 'Agiles Projektmanagement und Scrum', kurz: 'Agil', etappe: 'Agil', themen: 'Agiles Manifest, Scrum, User Stories, Velocity, Kanban, Änderungen' },
 ];
 
-export const INHALTE: Record<number, Modul> = { 3: modul03 };
+export const INHALTE: Record<number, Modul> = { 1: modul01, 2: modul02, 3: modul03, 4: modul04, 5: modul05, 6: modul06, 7: modul07 };
 
 export const verfuegbar = () => MODULE.filter((m) => INHALTE[m.nummer]);
 

@@ -16,11 +16,21 @@ Eine Codebasis, zwei Ausgaben:
 2. **Lernen** – Inhalte mit Grafiken, Tabellen, Merksätzen und Folienverweisen
 3. **Begriffe** – Lernkarten
 4. **Üben** – Runden à 10 Aufgaben aus dem Pool (Auswahl, Mehrfachauswahl, Zuordnen, Einsortieren, Reihenfolge, Text, Zahl)
-5. **Rechentrainer** – Aufgaben mit Zufallswerten (Modul 3: Netzplan, Dreipunktschätzung, Earned Value)
+5. **Rechentrainer** – Aufgaben mit Zufallswerten (Modul 3: Netzplan, Dreipunktschätzung, Earned Value; Modul 6: Risikobewertung; Modul 7: Velocity und Prognose). Module ohne Rechenstoff (1, 2, 4, 5) haben diesen Schritt nicht.
 6. **Entscheiden** – Fallsimulation; Entscheidungen wirken modulübergreifend auf Termin, Budget und Qualität
 7. **Modultest** – 15 Aufgaben (Pool + Zufallsaufgaben), bestanden ab 80 %, beliebig oft wiederholbar
 
-Derzeit ausgearbeitet: **Modul 3 – Projektplanung und Projektcontrolling** (Pilot).
+Alle sieben Module sind ausgearbeitet; Inhalte und Foliennummern folgen dem Foliensatz *Grundlagen des Projektmanagements* (80 Folien).
+
+| Modul | Thema | Folien |
+|---|---|---|
+| 1 | Projektarbeit und Projektkennzeichnung | 5–16 |
+| 2 | Projektabwicklung und Projektorganisation | 17–24 |
+| 3 | Projektplanung und Projektcontrolling | 25–39 |
+| 4 | Projektführung | 40–45 |
+| 5 | Qualitätsmanagement | 46–50 |
+| 6 | Risiko- und Stakeholdermanagement | 51–58 |
+| 7 | Agiles Projektmanagement und Scrum, Herausforderungen | 59–76 |
 
 ## Entwickeln
 
@@ -34,7 +44,7 @@ npm run dev
 | Befehl | Zweck |
 |---|---|
 | `npm run dev` | Entwicklungsserver (http://localhost:5173) |
-| `npm run check-content` | Inhalte prüfen (Lösungen, IDs, 200 erzeugte Tests je Modul) |
+| `npm run check-content` | Inhalte prüfen (Lösungen, eindeutige IDs und Elemente, 200 erzeugte Tests je Modul, Zufallsaufgaben) |
 | `npm run build` | Web-Version nach `dist/` |
 | `npm run scorm` | SCORM-Paket nach `release/pmbasics-scorm-<version>.zip` |
 
@@ -53,6 +63,7 @@ Gemeldet werden: `cmi.core.score.raw` (Durchschnitt der besten Modultests), `cmi
 - `src/content/kurs.ts` – Kursplan (7 Module) und Fallbeschreibung
 - `src/content/modulNN.ts` – Inhalte, Begriffe, Übungen, Entscheidungen und Testzusammenstellung eines Moduls
 - `src/lib/generatoren.ts`, `src/lib/netzplan.ts` – Zufallsaufgaben und Netzplanberechnung
+- `src/components/grafiken/` – Grafiken (`Grafiken.tsx` für Modul 3, `Weitere.tsx` für die übrigen Module)
 
 Nach Änderungen `npm run check-content` ausführen.
 

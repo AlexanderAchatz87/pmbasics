@@ -174,7 +174,7 @@ a { color: var(--akzent); }
 .tabelle.klein th, .tabelle.klein td { padding: 6px 12px; font-size: .9rem; }
 
 /* Grafiken */
-.prozess { list-style: none; padding: 0; margin: 18px 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; counter-reset: s; }
+.prozess { list-style: none; padding: 0; margin: 18px 0; display: grid; grid-template-columns: repeat(var(--spalten, 5), 1fr); gap: 10px; counter-reset: s; }
 .prozess li { position: relative; display: flex; flex-direction: column; gap: 2px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 12px; padding: 12px; font-size: .85rem; max-width: none; }
 .prozess li strong { font-size: .95rem; }
 .prozess li span:not(.prozess-nr) { color: var(--tinte-2); }
@@ -240,6 +240,7 @@ a { color: var(--akzent); }
 .eva-legende .pv i { background: var(--akzent); }
 .eva-legende .ev i { background: var(--gut); }
 .eva-legende .ac i { background: var(--schlecht); }
+.eva-legende .ideal i { background: repeating-linear-gradient(90deg, var(--tinte-2) 0 5px, transparent 5px 8px); }
 
 .regelkreis { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; margin: 18px auto; }
 .rk { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px; border-radius: 14px; background: var(--flaeche); border: 1px solid var(--linie); font-size: .85rem; }
@@ -421,3 +422,115 @@ a { color: var(--akzent); }
   .karte-begriff { font-size: 1.4rem; }
 }
 .werkzeug-kopf .knopf { white-space: nowrap; }
+
+/* Grafiken der Module 1, 2, 4–7 */
+.karten { display: grid; grid-template-columns: repeat(var(--spalten, 3), 1fr); gap: 10px; margin: 18px 0; }
+.karte-g { display: flex; flex-direction: column; gap: 4px; background: var(--flaeche); border: 1px solid var(--linie); border-top: 4px solid var(--akzent); border-radius: 12px; padding: 12px 14px; font-size: .88rem; }
+.karte-g strong { font-size: .98rem; }
+.karte-g > span { color: var(--tinte-2); }
+.karte-g em { margin-top: auto; padding-top: 6px; font-style: normal; font-weight: 600; color: var(--orange); font-size: .82rem; display: flex; flex-direction: column; gap: 2px; }
+.karte-g.ton-orange { border-top-color: var(--orange); }
+.karte-g.ton-gut { border-top-color: var(--gut); }
+.karte-marke { align-self: flex-start; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--akzent); background: var(--akzent-hell); border-radius: 6px; padding: 0 7px; }
+.karte-g .plus { color: var(--gut); }
+.karte-g .minus { color: var(--schlecht); }
+
+.dreieck-flaeche { fill: var(--akzent-hell); stroke: var(--akzent); stroke-width: 2.5; }
+.dreieck-punkt { fill: var(--akzent); }
+.dreieck-ecke { font-size: 14px; font-weight: 700; fill: var(--tinte); }
+.dreieck-mitte { font-size: 16px; font-weight: 700; fill: var(--orange); }
+
+.smart { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 18px 0; }
+.smart div { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 12px; padding: 12px 8px; font-size: .85rem; }
+.smart div > span:last-child { color: var(--tinte-2); }
+.smart-b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--akzent); color: #fff; font-size: 1.3rem; font-weight: 800; margin-bottom: 4px; }
+
+.meilensteine { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 22px 0; }
+.meilensteine::before { content: ''; position: absolute; left: 10%; right: 10%; top: 9px; height: 2px; background: var(--linie); }
+.meilensteine div { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; font-size: .85rem; gap: 2px; }
+.meilensteine div > span:last-child { color: var(--tinte-2); }
+.raute { width: 16px; height: 16px; background: var(--orange); transform: rotate(45deg); margin: 1px 0 8px; }
+
+.organigramm { display: flex; flex-direction: column; align-items: center; margin: 18px 0; }
+.org-kasten { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 10px; padding: 7px 14px; font-size: .88rem; text-align: center; }
+.org-kasten.stark { background: var(--akzent); border-color: var(--akzent); color: #fff; font-weight: 700; }
+.org-kasten.akzent { background: var(--akzent-hell); border-color: var(--akzent); color: var(--akzent); font-weight: 700; }
+.org-kasten.leise { border-style: dashed; color: var(--tinte-2); }
+.org-linie { width: 2px; height: 16px; background: var(--linie); }
+.org-reihe { display: flex; gap: 12px; align-items: center; }
+.org-team { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 22px 12px 12px; border: 1.5px dashed var(--orange); border-radius: 14px; position: relative; }
+.org-team-titel { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-size: .72rem; font-weight: 700; color: var(--orange); text-transform: uppercase; letter-spacing: .06em; }
+
+.ishikawa { display: block; max-width: none; font-family: var(--sans); }
+.fisch-graete { stroke: var(--tinte); stroke-width: 3; }
+.fisch-ast { stroke: var(--tinte-2); stroke-width: 2; }
+.fisch-ast.duenn { stroke-width: 1.2; }
+.fisch-kopf { fill: var(--orange-hell); stroke: var(--orange); stroke-width: 2; }
+.fisch-kopf-text { font-size: 13px; font-weight: 700; fill: var(--tinte); }
+.fisch-kat { font-size: 13px; font-weight: 700; fill: var(--akzent); }
+.fisch-ursache { font-size: 11px; fill: var(--tinte-2); }
+
+.risikomatrix-rahmen { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin: 18px 0; }
+.risikomatrix { display: grid; gap: 4px; position: relative; padding-left: 26px; }
+.rm-achse-y { position: absolute; left: -26px; top: 40%; transform: rotate(-90deg); font-size: .75rem; font-weight: 700; color: var(--tinte-2); }
+.rm-achse-x { text-align: center; font-size: .75rem; font-weight: 700; color: var(--tinte-2); padding-left: 60px; }
+.rm-zeile { display: grid; grid-template-columns: 56px repeat(3, 72px); gap: 4px; align-items: center; }
+.rm-stufe { font-size: .75rem; color: var(--tinte-2); text-align: center; }
+.rm-zelle { height: 58px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; }
+.rm-zelle.gruen { background: var(--gut-hell); }
+.rm-zelle.gelb { background: var(--gelb-hell); }
+.rm-zelle.rot { background: var(--schlecht-hell); }
+.rm-risiko { background: var(--flaeche); border: 1.5px solid var(--tinte); border-radius: 999px; padding: 0 7px; font-size: .78rem; font-weight: 700; }
+.rm-legende { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .88rem; }
+
+.mi { position: relative; padding-left: 26px; margin: 18px 0; max-width: 560px; }
+.mi-achse-y { position: absolute; left: -10px; top: 40%; transform: rotate(-90deg); font-size: .75rem; font-weight: 700; color: var(--tinte-2); }
+.mi-gitter { display: grid; grid-template-columns: 50px 1fr 1fr; gap: 6px; align-items: stretch; }
+.mi-stufe { font-size: .75rem; color: var(--tinte-2); display: flex; align-items: center; justify-content: center; text-align: center; }
+.mi-stufe.unten { padding-top: 2px; }
+.mi-feld { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 12px; min-height: 86px; font-size: .86rem; }
+.mi-feld span { color: var(--tinte-2); }
+.mi-feld.rot { background: var(--schlecht-hell); }
+.mi-feld.gelb { background: var(--gelb-hell); }
+.mi-feld.akzent { background: var(--akzent-hell); }
+.mi-feld.leise { background: var(--flaeche-2); }
+
+.manifest { display: grid; gap: 8px; margin: 18px 0; }
+.manifest div { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 12px; padding: 10px 14px; font-size: .92rem; }
+.manifest div > span:last-child { color: var(--tinte-2); }
+.manifest .vor { font-size: .75rem; font-weight: 700; color: #fff; background: var(--orange); border-radius: 999px; padding: 1px 10px; }
+
+.storypoints { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.sp-karte { display: grid; place-items: center; width: 46px; height: 62px; border-radius: 8px; background: var(--flaeche); border: 1.5px solid var(--akzent); color: var(--akzent); font-weight: 800; font-size: 1.15rem; box-shadow: var(--schatten); }
+.bd-ideal { fill: none; stroke: var(--tinte-2); stroke-width: 2; stroke-dasharray: 6 4; }
+.bd-punkt { fill: var(--orange); }
+
+.kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0; }
+.kanban-spalte { display: flex; flex-direction: column; gap: 6px; background: var(--flaeche-2); border-radius: 12px; padding: 10px; min-height: 140px; }
+.kanban-spalte strong { font-size: .82rem; }
+.kanban-karte { background: var(--flaeche); border: 1px solid var(--linie); border-left: 3px solid var(--orange); border-radius: 6px; padding: 6px 8px; font-size: .82rem; }
+
+/* Rechentrainer Risiko und Velocity */
+.risiko-zeilen { display: grid; gap: 8px; margin: 12px 0; }
+.risiko-zeile { display: grid; grid-template-columns: 1fr 44px 44px auto; gap: 10px; align-items: center; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 10px; padding: 8px 12px; }
+.risiko-zeile .wa { text-align: center; font-weight: 700; }
+.risiko-zeile .eingabe { width: 80px; }
+.risiko-kopf { display: grid; grid-template-columns: 1fr 44px 44px 80px; gap: 10px; padding: 0 12px; font-size: .78rem; color: var(--tinte-2); font-weight: 600; }
+.risiko-kopf span:not(:first-child) { text-align: center; }
+.velo-sprints { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 16px; }
+.velo-sprints div { display: flex; flex-direction: column; align-items: center; padding: 10px 16px; border-radius: 12px; background: var(--papier); border: 1px solid var(--linie); }
+.velo-sprints span { font-size: .78rem; color: var(--tinte-2); }
+.velo-sprints strong { font-size: 1.4rem; }
+
+@media (max-width: 760px) {
+  .karten, .smart, .meilensteine, .kanban { grid-template-columns: 1fr; }
+  .mi { padding-left: 0; }
+  .mi-achse-y { display: none; }
+  .mi-gitter { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); }
+  .mi-feld { padding: 10px; font-size: .8rem; overflow-wrap: anywhere; }
+  .meilensteine::before { display: none; }
+  .manifest div { grid-template-columns: 1fr; gap: 2px; }
+  .manifest .vor { justify-self: start; }
+  .risiko-zeile { grid-template-columns: 1fr 32px 32px auto; }
+  .risiko-kopf { grid-template-columns: 1fr 32px 32px 80px; }
+}

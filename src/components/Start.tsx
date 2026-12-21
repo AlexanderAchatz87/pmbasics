@@ -1,7 +1,7 @@
 import { MODULE, INHALTE, FALL } from '../content/kurs';
 import { useFortschritt, BESTEHEN } from '../lib/fortschritt';
 import { euro } from '../lib/zahlen';
-import { SCHRITTE } from './Modul';
+import { schritteFuer } from './Modul';
 import { SimAnzeige } from './Simulation';
 
 export function Start({ oeffnen }: { oeffnen: (n: number) => void }) {
@@ -52,7 +52,7 @@ export function Start({ oeffnen }: { oeffnen: (n: number) => void }) {
             {MODULE.filter((m) => m.etappe === e).map((m) => {
               const da = !!INHALTE[m.nummer];
               const ms = stand.m[m.nummer];
-              const anteil = ms ? ms.s.length / SCHRITTE.length : 0;
+              const anteil = da && ms ? ms.s.length / schritteFuer(INHALTE[m.nummer]).length : 0;
               const ok = (ms?.t ?? 0) >= BESTEHEN;
               return (
                 <button key={m.nummer} className={'modul-kachel' + (da ? '' : ' bald') + (ok ? ' bestanden' : '')} disabled={!da} onClick={() => oeffnen(m.nummer)}>

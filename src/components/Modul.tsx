@@ -8,7 +8,7 @@ import { TabelleAnzeige } from './aufgaben/Aufgaben';
 import { Ablauf } from './aufgaben/Ablauf';
 import { Begriffe } from './Begriffe';
 import { Entscheidungen } from './Simulation';
-import { EvaTrainer, NetzplanTrainer, PertTrainer } from './werkzeuge/Werkzeuge';
+import { EvaTrainer, NetzplanTrainer, PertTrainer, RisikoTrainer, VelocityTrainer } from './werkzeuge/Werkzeuge';
 
 export const SCHRITTE: { id: SchrittId; titel: string; info: string }[] = [
   { id: 'fall', titel: 'Ausgangslage', info: 'Der Fall PEAK 0,0' },
@@ -20,13 +20,17 @@ export const SCHRITTE: { id: SchrittId; titel: string; info: string }[] = [
   { id: 'test', titel: 'Modultest', info: `Bestanden ab ${BESTEHEN} %` },
 ];
 
-const WERKZEUGE: Record<WerkzeugId, string> = { netzplan: 'Netzplan', pert: 'Dreipunktschätzung', eva: 'Earned Value' };
+/** Schritte eines Moduls: Module ohne Rechenstoff haben keinen Rechentrainer. */
+export const schritteFuer = (m: ModulTyp) => SCHRITTE.filter((s) => s.id !== 'rechnen' || m.werkzeuge.length > 0);
+
+const WERKZEUGE: Record<WerkzeugId, string> = { netzplan: 'Netzplan', pert: 'Dreipunktschätzung', eva: 'Earned Value', risiko: 'Risikobewertung', velocity: 'Velocity und Prognose' };
 const RUNDE = 10;
 
 export function Modul({ m, zurueck }: { m: ModulTyp; zurueck: () => void }) {
   const f = useFortschritt();
   const ms = f.stand.m[m.nummer] ?? { s: [] };
-  const [schritt, setSchritt] = useState<SchrittId>(() => SCHRITTE.find((s) => !ms.s.includes(s.id))?.id ?? 'fall');
+  const schritte = schritteFuer(m);
+  const [schritt, setSchritt] = useState<SchrittId>(() => schritte.find((s) => !ms.s.includes(s.id))?.id ?? 'fall');
   const inhalt = useRef<HTMLDivElement>(null);
   const navi = useRef<HTMLOListElement>(null);
 
@@ -38,7 +42,7 @@ export function Modul({ m, zurueck }: { m: ModulTyp; zurueck: () => void }) {
 
   const fertig = (s: SchrittId) => f.schrittFertig(m.nummer, s);
   const gehe = (s: SchrittId) => setSchritt(s);
-  const nach = (s: SchrittId) => SCHRITTE[SCHRITTE.findIndex((x) => x.id === s) + 1]?.id;
+  const nach = (s: SchrittId) => schritte[schritte.findIndex((x) => x.id === s) + 1]?.id;
   const fertigUndWeiter = (s: SchrittId) => { fertig(s); const n = nach(s); if (n) gehe(n); };
 
   return (
@@ -48,7 +52,7 @@ export function Modul({ m, zurueck }: { m: ModulTyp; zurueck: () => void }) {
         <div className="modul-nr">Modul {m.nummer}</div>
         <h2 className="modul-titel">{m.titel}</h2>
         <ol ref={navi}>
-          {SCHRITTE.map((s, i) => {
+          {schritte.map((s, i) => {
             const erledigt = ms.s.includes(s.id);
             return (
               <li key={s.id}>
@@ -103,7 +107,7 @@ export function Modul({ m, zurueck }: { m: ModulTyp; zurueck: () => void }) {
             </>
           )}
 
-          {schritt === 'ueben' && <Ueben m={m} onFertig={() => fertig('ueben')} weiter={() => gehe('rechnen')} />}
+          {schritt === 'ueben' && <Ueben m={m} onFertig={() => fertig('ueben')} weiter={() => gehe(nach('ueben')!)} />}
 
           {schritt === 'rechnen' && <Rechnen m={m} weiter={() => gehe('entscheiden')} />}
 
@@ -149,7 +153,7 @@ function Ueben({ m, onFertig, weiter }: { m: ModulTyp; onFertig: () => void; wei
         key={runde} aufgaben={aufgaben} modus="training"
         onFertig={onFertig}
         onNeustart={() => { setAufgaben(auswahl(m.uebungen, RUNDE)); setRunde(runde + 1); }}
-        weiter={{ text: 'Weiter zum Rechentrainer', onClick: weiter }}
+        weiter={{ text: m.werkzeuge.length ? 'Weiter zum Rechentrainer' : 'Weiter zur Fallsimulation', onClick: weiter }}
       />
     </>
   );
@@ -176,6 +180,8 @@ function Rechnen({ m, weiter }: { m: ModulTyp; weiter: () => void }) {
       {w === 'netzplan' && <NetzplanTrainer onGeloest={geloestMelden} />}
       {w === 'pert' && <PertTrainer onGeloest={geloestMelden} />}
       {w === 'eva' && <EvaTrainer onGeloest={geloestMelden} />}
+      {w === 'risiko' && <RisikoTrainer onGeloest={geloestMelden} />}
+      {w === 'velocity' && <VelocityTrainer onGeloest={geloestMelden} />}
       {alle && <div className="knopf-reihe"><button className="knopf primaer" onClick={weiter}>Weiter zur Fallsimulation</button></div>}
     </>
   );

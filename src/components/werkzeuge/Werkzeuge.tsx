@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { BEISPIEL, berechnen, kritisch, projektdauer, zufallsNetzplan, type Netzplan, type Zeiten } from '../../lib/netzplan';
-import { evaWerte, zufallsEva, zufallsPert, type Eva, type Pert } from '../../lib/generatoren';
+import { evaWerte, veloWerte, zufallsEva, zufallsPert, zufallsRisiken, zufallsVelo, type Eva, type Pert, type Velo } from '../../lib/generatoren';
+import type { Risiko } from '../../types';
+import { RISIKEN, Risikomatrix } from '../grafiken/Weitere';
 import { zahlLesen, zahl, euro } from '../../lib/zahlen';
 import { NetzplanSvg } from '../grafiken/NetzplanSvg';
 import { TabelleAnzeige } from '../aufgaben/Aufgaben';
@@ -239,6 +241,135 @@ export function EvaTrainer({ onGeloest }: { onGeloest: () => void }) {
                 CPI = {zahl(x.ev)} / {zahl(x.ac)} = {zahl(x.cpi, 2)}, SPI = {zahl(x.ev)} / {zahl(x.pv)} = {zahl(x.spi, 2)}.
                 Das Projekt ist {kostenSoll === 'teurer' ? 'teurer' : 'günstiger'} als geplant und {terminSoll} dem Plan.
                 Prognose der Gesamtkosten: {euro(x.eac)} ({x.eac > x.bac ? `${euro(x.eac - x.bac)} über` : `${euro(x.bac - x.eac)} unter`} Budget).
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------- Risikobewertung ----------------
+
+export function RisikoTrainer({ onGeloest }: { onGeloest: () => void }) {
+  const [r, setR] = useState<Risiko[]>(RISIKEN);
+  const [eingaben, setEingaben] = useState<Record<string, string>>({});
+  const [zuerst, setZuerst] = useState('');
+  const [geprueft, setGeprueft] = useState(false);
+  const [loesung, setLoesung] = useState(false);
+
+  const top = [...r].sort((a, b) => b.w * b.a - a.w * a.a)[0];
+  const st = (x: Risiko) => status(eingaben[x.id], x.w * x.a);
+  const allesRichtig = r.every((x) => st(x) === 'richtig') && zuerst === top.id;
+  const neu = (x: Risiko[]) => { setR(x); setEingaben({}); setZuerst(''); setGeprueft(false); setLoesung(false); };
+  const pruefen = () => { setGeprueft(true); if (allesRichtig) onGeloest(); };
+
+  return (
+    <div className="werkzeug schmal">
+      <div className="werkzeug-kopf">
+        <p>{r === RISIKEN ? 'Risikoregister aus der Vorlesung (Folie 55).' : 'Neues Risikoregister.'} Berechnen Sie für jedes Risiko den Score = W × A und entscheiden Sie, welches Risiko zuerst behandelt wird.</p>
+        <div className="knopf-gruppe">
+          <button className="knopf" onClick={() => neu(zufallsRisiken())}>Neues Register</button>
+          {r !== RISIKEN && <button className="knopf" onClick={() => neu(RISIKEN)}>Vorlesungsbeispiel</button>}
+        </div>
+      </div>
+      <div className="risiko-kopf"><span>Risiko</span><span>W</span><span>A</span><span>Score</span></div>
+      <div className="risiko-zeilen">
+        {r.map((x) => (
+          <div key={x.id} className="risiko-zeile">
+            <span><strong>{x.id}</strong> {x.name}</span>
+            <span className="wa">{x.w}</span>
+            <span className="wa">{x.a}</span>
+            {loesung
+              ? <span className="loesung-zahl">{x.w * x.a}</span>
+              : <input className={'eingabe ' + (geprueft ? st(x) : '')} inputMode="numeric" aria-label={`Score ${x.id}`} value={eingaben[x.id] ?? ''} onChange={(e) => { setEingaben({ ...eingaben, [x.id]: e.target.value }); setGeprueft(false); }} />}
+          </div>
+        ))}
+      </div>
+      <div className="deutung">
+        <span>Zuerst behandeln:</span>
+        <select value={zuerst} className={geprueft ? (zuerst === top.id ? 'richtig' : 'falsch') : ''} onChange={(e) => { setZuerst(e.target.value); setGeprueft(false); }}>
+          <option value="">… bitte wählen</option>
+          {r.map((x) => <option key={x.id} value={x.id}>{x.id} {x.name}</option>)}
+        </select>
+      </div>
+      <div className="knopf-reihe">
+        {!loesung && <button className="knopf" onClick={() => setLoesung(true)}>Lösung zeigen</button>}
+        {!loesung && <button className="knopf primaer" onClick={pruefen}>Prüfen</button>}
+      </div>
+      {(geprueft || loesung) && (
+        <div className={'rueckmeldung ' + (allesRichtig || loesung ? 'gut' : 'schlecht')}>
+          <div>
+            <strong>{allesRichtig ? 'Alles richtig!' : loesung ? 'Lösung' : 'Noch nicht alles richtig – rot markierte Felder prüfen.'}</strong>
+            {(allesRichtig || loesung) && (
+              <div className="erklaerung">
+                {r.map((x) => `${x.id}: ${x.w} × ${x.a} = ${x.w * x.a}`).join(' · ')}. Den höchsten Score hat <strong>{top.id}</strong> – hier zuerst eine Maßnahme planen und eine verantwortliche Person festlegen.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {(allesRichtig || loesung) && <Risikomatrix risiken={r} legende={false} />}
+    </div>
+  );
+}
+
+// ---------------- Velocity und Prognose ----------------
+
+const VELO_FELDER: { k: 'schnitt' | 'anzahl' | 'wochen'; name: string; einheit: string }[] = [
+  { k: 'schnitt', name: 'Durchschnittliche Velocity', einheit: 'Story Points' },
+  { k: 'anzahl', name: 'Noch nötige Sprints (aufrunden)', einheit: 'Sprints' },
+  { k: 'wochen', name: 'Dauer bis zum Ziel', einheit: 'Wochen' },
+];
+
+export function VelocityTrainer({ onGeloest }: { onGeloest: () => void }) {
+  const [x, setX] = useState<Velo>(() => veloWerte([21, 24, 27], 120, 2));
+  const [eingaben, setEingaben] = useState<Record<string, string>>({});
+  const [geprueft, setGeprueft] = useState(false);
+  const [loesung, setLoesung] = useState(false);
+  const st = (k: (typeof VELO_FELDER)[number]['k']) => status(eingaben[k], x[k]);
+  const allesRichtig = VELO_FELDER.every((f) => st(f.k) === 'richtig');
+  const vorlesung = x.backlog === 120 && x.sprints.join() === '21,24,27';
+  const neu = () => { setX(zufallsVelo()); setEingaben({}); setGeprueft(false); setLoesung(false); };
+  const pruefen = () => { setGeprueft(true); if (allesRichtig) onGeloest(); };
+
+  return (
+    <div className="werkzeug schmal">
+      <div className="werkzeug-kopf">
+        <p>{vorlesung ? 'Beispiel aus der Vorlesung (Folie 70); die Sprintlänge von 2 Wochen ist hier angenommen.' : 'Neues Team, neues Backlog.'} Berechnen Sie die Velocity und die Prognose bis zum Ziel.</p>
+        <button className="knopf" onClick={neu}>Neue Aufgabe</button>
+      </div>
+      <div className="velo-sprints">
+        {x.sprints.map((s, i) => <div key={i}><span>Sprint {i + 1}</span><strong>{s}</strong><span>Story Points</span></div>)}
+        <div><span>Backlog offen</span><strong>{x.backlog}</strong><span>Story Points</span></div>
+        <div><span>Sprintlänge</span><strong>{x.laenge}</strong><span>{x.laenge === 1 ? 'Woche' : 'Wochen'}</span></div>
+      </div>
+      <div className="eva-felder">
+        {VELO_FELDER.map((f) => (
+          <label key={f.k} className="eva-feld">
+            <span className="feld-label"><strong>{f.name}</strong></span>
+            <span className="eingabe-zeile">
+              {loesung
+                ? <span className="loesung-zahl">{zahl(x[f.k])}</span>
+                : <input className={'eingabe ' + (geprueft ? st(f.k) : '')} inputMode="decimal" value={eingaben[f.k] ?? ''} onChange={(e) => { setEingaben({ ...eingaben, [f.k]: e.target.value }); setGeprueft(false); }} />}
+              {!loesung && <span className="einheit">{f.einheit}</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="knopf-reihe">
+        {!loesung && <button className="knopf" onClick={() => setLoesung(true)}>Lösung zeigen</button>}
+        {!loesung && <button className="knopf primaer" onClick={pruefen}>Prüfen</button>}
+      </div>
+      {(geprueft || loesung) && (
+        <div className={'rueckmeldung ' + (allesRichtig || loesung ? 'gut' : 'schlecht')}>
+          <div>
+            <strong>{allesRichtig ? 'Alles richtig!' : loesung ? 'Lösung' : 'Noch nicht alles richtig – rot markierte Felder prüfen.'}</strong>
+            {(allesRichtig || loesung) && (
+              <div className="erklaerung">
+                Velocity = ({x.sprints.join(' + ')}) / 3 = {zahl(x.schnitt)}. Backlog {x.backlog} / {zahl(x.schnitt)} = {zahl(x.backlog / x.schnitt, 2)} → {x.anzahl} Sprints.
+                {' '}{x.anzahl} × {x.laenge} = {x.wochen} Wochen. Die Prognose ist ein Erfahrungswert, keine Zusage: Sie wird nach jedem Sprint aktualisiert.
               </div>
             )}
           </div>

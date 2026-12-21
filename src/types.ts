@@ -6,7 +6,19 @@ export interface Tabelle { kopf: string[]; zeilen: string[][]; titel?: string }
 /** Eigene Grafiken (React-Komponenten in src/components/grafiken). */
 export type GrafikId =
   | 'planungslogik' | 'psp' | 'anordnung' | 'netzplan-beispiel' | 'netzplan-knoten'
-  | 'gantt' | 'regelkreis' | 'ampel' | 'eva';
+  | 'gantt' | 'regelkreis' | 'ampel' | 'eva'
+  // Modul 1
+  | 'merkmale' | 'dreieck' | 'pm-felder' | 'icb4'
+  // Modul 2
+  | 'lebenszyklus' | 'smart' | 'meilensteine' | 'organigramm' | 'orgformen'
+  // Modul 4
+  | 'tuckman' | 'fuehrungsstile' | 'eskalation' | 'zugaenge'
+  // Modul 5
+  | 'qualitaet' | 'qm-bausteine' | 'pdca' | 'ishikawa'
+  // Modul 6
+  | 'risikoprozess' | 'risikomatrix' | 'risikostrategien' | 'macht-interesse'
+  // Modul 7
+  | 'manifest' | 'scrum' | 'scrum-team' | 'artefakte' | 'storypoints' | 'burndown' | 'kanban' | 'sprints' | 'aenderung';
 
 export interface Abschnitt {
   titel: string;
@@ -53,7 +65,10 @@ export interface Wirkung { wochen: number; kosten: number; qualitaet: number }
 export interface Option { text: string; wirkung: Wirkung; bewertung: 'gut' | 'mittel' | 'schlecht'; rueckmeldung: string }
 export interface Entscheidung { id: string; zeitpunkt: string; titel: string; situation: string; tabelle?: Tabelle; optionen: Option[] }
 
-export type WerkzeugId = 'netzplan' | 'pert' | 'eva';
+/** Eintrag im Risikoregister: W = Eintrittswahrscheinlichkeit, A = Auswirkung (je 1–3). */
+export interface Risiko { id: string; name: string; w: number; a: number }
+
+export type WerkzeugId = 'netzplan' | 'pert' | 'eva' | 'risiko' | 'velocity';
 
 export interface Modul {
   nummer: number;
